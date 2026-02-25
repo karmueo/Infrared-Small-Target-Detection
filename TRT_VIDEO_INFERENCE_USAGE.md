@@ -12,7 +12,10 @@
 
 - 使用 TensorRT（`torch2trt`）进行 CUDA 推理
 - 输入视频目录，输出二值化视频（像素值 0/255）
-- 实时打印进度（任务进度 + 帧进度）
+- 可选左右分屏输出（左原视频，右二值化视频）
+- 可选四分屏输出（左上原视频，右上/左下/右下为 3 个模型的二值化结果）
+- 四分屏模式下在每个二值化子画面的右上角标注模型名
+- 实时打印进度（所有视频处理进度）
 - 打印单视频平均 FPS 与全局平均 FPS
 - 支持 TensorRT 引擎缓存复用（避免重复构建）
 
@@ -37,14 +40,20 @@
   默认：`256`
 - `--threshold`：二值化阈值，规则为 `pred > threshold`  
   默认：`0.0`
+- `--ignore_roi`：屏蔽检测 ROI，格式 `x1,y1,x2,y2`  
+  例如：`0,0,160,20`（可用于屏蔽字幕区域）  
+  默认：空（不屏蔽）
+- `--output_mode`：输出模式  
+  可选：`mask`（仅二值化视频）/ `split`（左右分屏：左原视频，右二值化视频）/ `quad`（四分屏：左上原视频，其余 3 屏分别为 3 个模型二值化结果）  
+  默认：`mask`
 - `--engine_cache_dir`：TensorRT 引擎缓存目录  
   默认：`weights/trt_engines`
 - `--trt_fp16`：开启 FP16 引擎构建（推荐）
 - `--overwrite`：覆盖已存在输出视频
 - `--limit`：仅处理前 N 个视频，`0` 为处理全部  
   默认：`0`
-- `--print_every`：每 N 帧打印一次帧级进度和实时 FPS  
-  默认：`25`
+- `--print_every`：兼容保留参数（当前默认不打印单视频帧级进度）  
+  默认：`0`
 
 ## 4. 常用命令
 
@@ -70,13 +79,71 @@ python infer_videos_trt_progress.py \
     weights/NUDT-SIRST_DNANet-ResNet-18.pth \
     weights/NUAA-SIRST_DNANet-ResNet-18.pth \
     weights/NUST-SIRST_DNANet-ResNet-18.pth \
-  --trt_fp16 \
-  --print_every 25
+  --trt_fp16
 ```
+
+### 4.3 生成左右分屏视频（左原视频，右二值化）
+
+```bash
+python infer_videos_trt_progress.py \
+  --input_dir "dataset/MY-DATA/红外目标片段" \
+  --output_dir "result/MY-DATA-binary-videos-trt-split" \
+  --weights weights/NUDT-SIRST_DNANet-ResNet-18.pth \
+  --trt_fp16 \
+  --output_mode split \
+  --overwrite
+```
+
+### 4.4 屏蔽字幕 ROI 后再推理
+
+假设原始视频右上角字幕区域为 `(0,0)~(160,20)`，可用：
+
+```bash
+python infer_videos_trt_progress.py \
+  --input_dir "dataset/MY-DATA/红外目标片段" \
+  --output_dir "result/MY-DATA-binary-videos-trt-split" \
+  --weights weights/NUDT-SIRST_DNANet-ResNet-18.pth \
+  --trt_fp16 \
+  --output_mode split \
+  --ignore_roi "0,0,160,20" \
+  --overwrite
+```
+
+说明：
+
+- ROI 屏蔽逻辑是在二值化结果上将该区域强制置 0。
+- 如果坐标超出视频边界，程序会自动裁剪到有效范围。
+
+### 4.5 3 个模型同视频四分屏输出（推荐用于对比）
+
+```bash
+python infer_videos_trt_progress.py \
+  --input_dir "dataset/MY-DATA/红外目标片段" \
+  --output_dir "result/MY-DATA-quad-trt" \
+  --weights \
+    weights/NUDT-SIRST_DNANet-ResNet-18.pth \
+    weights/NUAA-SIRST_DNANet-ResNet-18.pth \
+    weights/NUST-SIRST_DNANet-ResNet-18.pth \
+  --output_mode quad \
+  --ignore_roi "0,0,160,20" \
+  --trt_fp16 \
+  --overwrite
+```
+
+说明：
+
+- `quad` 模式要求至少 3 个权重；若超过 3 个，仅使用前 3 个。
+- 输出为单个四分屏视频，文件名形如 `xxx_quad.mp4`。
+- 四分屏布局固定为：
+  - 左上：原始视频
+  - 右上：模型1二值化结果
+  - 左下：模型2二值化结果
+  - 右下：模型3二值化结果
+- 每个二值化子画面右上角会显示对应模型名。
 
 ## 5. 输出目录结构
 
-输出目录按模型名分子目录，例如：
+`mask/split` 模式下，输出目录按模型名分子目录，例如：
 
 ```text
 result/MY-DATA-binary-videos-trt/
@@ -92,12 +159,20 @@ TensorRT 引擎缓存默认在：
 
 - `weights/trt_engines/`
 
+`quad` 模式下，不再按模型分子目录拆分，而是直接输出到 `--output_dir`，例如：
+
+```text
+result/MY-DATA-quad-trt/
+  xxx_quad.mp4
+  yyy_quad.mp4
+```
+
 ## 6. 日志解读
 
 - `[START]`：任务总览（视频数、模型数、总任务数）
 - `[MODEL]`：当前加载的权重
+- `[VIDEO PROGRESS]`：所有视频已完成数量与百分比
 - `[RUN ]`：开始处理某个视频
-- `frame=... cur_fps=...`：当前视频帧级进度和实时 FPS
 - `[DONE] ... video_avg_fps=... global_avg_fps=...`：单视频完成，输出该视频平均 FPS 和全局平均 FPS
 - `[ALL DONE]`：全部结束
 

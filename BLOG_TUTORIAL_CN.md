@@ -29,10 +29,10 @@
 
 项目提供了三个数据集上预训练的 DNANet-ResNet-18 模型：
 
-| 数据集 | mIoU | Pd | Fa |
-|--------|------|----|----|
-| NUDT-SIRST | 88.61% | 98.42% | 4.30×10⁻⁶ |
-| NUAA-SIRST | 79.26% | 98.48% | 2.30×10⁻⁶ |
+| 数据集   | mIoU   | Pd     | Fa          |
+|----------|--------|--------|-------------|
+| NUDT-SIRST | 88.61% | 98.42% | 4.30×10⁻⁶  |
+| NUAA-SIRST | 79.26% | 98.48% | 2.30×10⁻⁶  |
 | NUST-SIRST | 46.73% | 81.29% | 33.87×10⁻⁶ |
 
 ---
@@ -149,11 +149,11 @@ GPU name: NVIDIA GeForce RTX 3090
 
 项目提供了三个预训练模型，你需要下载至少一个：
 
-| 模型文件 | 下载链接 |
-|----------|----------|
-| NUDT-SIRST_DNANet-ResNet-18.pth | [Google Drive](https://drive.google.com/file/d/1NDvjOiWecfWNPaO12KeIgiJMTKSFS6wj/view) |
-| NUAA-SIRST_DNANet-ResNet-18.pth | [Google Drive](https://drive.google.com/file/d/1W0jFN9ZlaIdGFemYKi34tmJfGxjUGCRc/view) |
-| NUST-SIRST_DNANet-ResNet-18.pth | [Google Drive](https://drive.google.com/file/d/1TF0bZRMsGuKzMhlHKH1LygScBveMcCS2/view) |
+| 模型文件                             | 下载链接                                                     |
+|--------------------------------------|--------------------------------------------------------------|
+| NUDT-SIRST_DNANet-ResNet-18.pth     | [Google Drive](https://drive.google.com/file/d/1NDvjOiWecfWNPaO12KeIgiJMTKSFS6wj/view) |
+| NUAA-SIRST_DNANet-ResNet-18.pth     | [Google Drive](https://drive.google.com/file/d/1W0jFN9ZlaIdGFemYKi34tmJfGxjUGCRc/view) |
+| NUST-SIRST_DNANet-ResNet-18.pth     | [Google Drive](https://drive.google.com/file/d/1TF0bZRMsGuKzMhlHKH1LygScBveMcCS2/view) |
 
 下载后将权重文件放入 `weights/` 目录：
 
@@ -202,17 +202,17 @@ python infer_videos_binary.py \
 
 ### 5.3 命令行参数说明
 
-| 参数 | 说明 | 默认值 |
-|------|------|--------|
-| `--input_dir` | 输入视频目录 | dataset/MY-DATA/红外目标片段 |
-| `--output_dir` | 输出目录 | result/MY-DATA-binary-videos |
-| `--weights` | 模型权重路径 | - |
-| `--device` | 推理设备 (cpu/cuda/auto) | auto |
-| `--backend` | 推理后端 (torch/trt) | torch |
-| `--threshold` | 二值化阈值 | 0.0 |
-| `--base_size` | 模型输入尺寸 | 256 |
-| `--limit` | 仅处理前 N 个视频 (0=全部) | 0 |
-| `--overwrite` | 覆盖已存在输出 | false |
+| 参数             | 说明                       | 默认值                          |
+|------------------|----------------------------|---------------------------------|
+| `--input_dir`    | 输入视频目录               | dataset/MY-DATA/红外目标片段   |
+| `--output_dir`   | 输出目录                  | result/MY-DATA-binary-videos   |
+| `--weights`      | 模型权重路径              | -                               |
+| `--device`       | 推理设备 (cpu/cuda/auto) | auto                            |
+| `--backend`      | 推理后端 (torch/trt)      | torch                          |
+| `--threshold`    | 二值化阈值                | 0.0                            |
+| `--base_size`    | 模型输入尺寸              | 256                            |
+| `--limit`        | 仅处理前 N 个视频 (0=全部) | 0                              |
+| `--overwrite`    | 覆盖已存在输出            | false                          |
 
 ---
 
@@ -256,10 +256,10 @@ with torch.no_grad():
 
 ### 6.3 性能对比
 
-| 推理方式 | FPS (RTX 3090) |
-|----------|---------------|
-| CPU (i9-10900K) | ~5-8 FPS |
-| CUDA (RTX 3090) | ~80-120 FPS |
+| 推理方式       | FPS (RTX 3090) |
+|----------------|-----------------|
+| CPU (i9-10900K) | ~5-8 FPS       |
+| CUDA (RTX 3090) | ~80-120 FPS   |
 
 ### 6.4 批量推理优化
 
@@ -283,52 +283,397 @@ python infer_videos_binary.py \
 
 ### 7.1 TensorRT 简介
 
-TensorRT 是 NVIDIA 的深度学习推理引擎，可以将模型优化为高度优化的 GPU kernel，显著提升推理速度。
+TensorRT 是 NVIDIA 的深度学习推理引擎，可以将 PyTorch/TensorFlow 模型优化为高度优化的 GPU kernel，显著提升推理速度。相比原生 PyTorch CUDA 推理，TensorRT 可以带来 2-3 倍的性能提升。
 
 ### 7.2 安装 TensorRT
 
-#### 方式一：pip 安装（推荐）
+#### 7.2.1 确认 CUDA 版本
+
+在安装 TensorRT 之前，必须确认你的 CUDA 版本：
 
 ```bash
-# 确定你的 CUDA 版本
-python -c "import torch; print(torch.version.cuda)"
+# 方法1: 通过 nvidia-smi 查看驱动支持的 CUDA 版本
+nvidia-smi
 
-# 安装对应版本的 TensorRT
+# 方法2: 通过 PyTorch 查看运行时 CUDA 版本
+python -c "import torch; print(f'CUDA version: {torch.version.cuda}')"
+
+# 方法3: 通过 nvcc 查看编译器 CUDA 版本
+nvcc --version
+```
+
+> **重要**：TensorRT 版本必须与 CUDA 版本匹配！
+
+#### 7.2.2 CUDA 与 TensorRT 版本对应表
+
+| CUDA 版本   | TensorRT 版本           | 推荐安装方式  |
+|------------|------------------------|--------------|
+| CUDA 11.8  | TensorRT 8.6.x        | pip / tar   |
+| CUDA 12.x  | TensorRT 8.6.x / 10.x | pip / tar   |
+
+#### 7.2.3 pip 安装（推荐）
+
+```bash
+# 激活环境
+conda activate dnanet
+
+# 根据你的 CUDA 版本选择合适的 TensorRT 版本
+
 # CUDA 11.8
-pip install tensorrt==8.6.1
+pip install tensorrt==8.6.1.post1
 
 # CUDA 12.x
 pip install tensorrt
 ```
 
-#### 方式二：从 NVIDIA 官网下载
+#### 7.2.4 从 NVIDIA 官网下载安装
+
+如果 pip 安装失败，建议从 NVIDIA 官网手动下载：
 
 1. 访问 [NVIDIA TensorRT Download](https://developer.nvidia.com/tensorrt-download)
-2. 根据你的 CUDA 版本选择合适的 TensorRT 版本
-3. 安装 Python 包：
+2. 登录 NVIDIA 开发者账号
+3. 根据你的 CUDA 版本选择合适的 TensorRT 版本
+4. 下载 TensorRT xxx Linux x86_64 CUDA xxx tar.gz
 
 ```bash
 # 解压下载的 TensorRT 包
+tar -xzf TensorRT-8.6.1.6.Linux.x86_64.cuda-11.8.tar.gz
 cd TensorRT-8.6.1.6
+
+# 安装 Python 包
 pip install python/tensorrt-8.6.1-cp38-none-linux_x86_64.whl
 pip install python/tensorrt_extra-8.6.1-cp38-none-linux_x86_64.whl
+pip install python/uff-0.6.9-py2.py3-none-any.whl
+pip install python/onnx_graphsurgeon-0.3.12-py2.py3-none-any.whl
+
+# 设置环境变量（可选，写入 ~/.bashrc）
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/path/to/TensorRT-8.6.1.6/lib
+```
+
+#### 7.2.5 验证 TensorRT 安装
+
+```bash
+# 测试 TensorRT 基础功能
+python -c "import tensorrt as trt; print(f'TensorRT version: {trt.__version__}')"
+
+# 测试 TensorRT Builder
+python -c "
+import tensorrt as trt
+logger = trt.Logger(trt.Logger.WARNING)
+builder = trt.Builder(logger)
+print('TensorRT Builder OK:', builder is not None)
+"
 ```
 
 ### 7.3 安装 torch2trt
 
+torch2trt 是 PyTorch 到 TensorRT 的转换工具，可以自动将 PyTorch 模型转换为 TensorRT 引擎。
+
+#### 7.3.1 pip 安装
+
 ```bash
-# 安装 torch2trt
 pip install torch2trt
 ```
 
-### 7.4 验证 TensorRT 安装
+#### 7.3.2 源码安装（推荐）
 
 ```bash
-# 测试 TensorRT
-python -c "import tensorrt as trt; print(f'TensorRT version: {trt.__version__}')"
+# 克隆仓库
+git clone https://github.com/NVIDIA-AI-IOT/torch2trt.git
+cd torch2trt
 
+# 安装
+pip install .
+
+# 或者安装时指定路径
+python setup.py develop
+```
+
+#### 7.3.3 验证 torch2trt 安装
+
+```bash
 # 测试 torch2trt
 python -c "import torch2trt; print('torch2trt installed successfully')"
+
+# 测试完整的转换流程
+python -c "
+import torch
+import torch2trt
+
+# 创建简单模型测试
+model = torch.nn.Linear(10, 10)
+x = torch.randn(1, 10).cuda()
+
+# 转换为 TensorRT
+model = model.cuda()
+model_trt = torch2trt(model, [x])
+
+print('torch2trt conversion OK:', model_trt is not None)
+"
+```
+
+### 7.4 改造原有代码支持 TensorRT 推理
+
+如果你想在自己的项目中添加 TensorRT 支持，可以按照以下步骤改造代码。
+
+#### 7.4.1 核心改造步骤
+
+**Step 1: 添加 TensorRT 转换函数**
+
+```python
+# trt_utils.py
+
+import torch
+from torch2trt import TRTModule, torch2trt
+from pathlib import Path
+
+def build_or_load_trt_model(
+    wrapped_model: torch.nn.Module,
+    device: torch.device,
+    input_shape: tuple = (1, 3, 256, 256),
+    model_tag: str = "model",
+    cache_dir: str = "trt_engines",
+    fp16: bool = True
+) -> TRTModule:
+    """
+    构建或加载 TensorRT 引擎
+
+    Args:
+        wrapped_model: 包装后的 PyTorch 模型
+        device: 推理设备
+        input_shape: 输入张量形状 (batch, channels, height, width)
+        model_tag: 模型标识符，用于缓存命名
+        cache_dir: 引擎缓存目录
+        fp16: 是否使用 FP16 精度
+
+    Returns:
+        TensorRT 模型
+    """
+    cache_path = Path(cache_dir)
+    cache_path.mkdir(parents=True, exist_ok=True)
+
+    # 引擎文件名
+    engine_name = f"{model_tag}_bs{input_shape[0]}_fp16{int(fp16)}.engine"
+    engine_path = cache_path / engine_name
+
+    # 如果引擎已存在，直接加载
+    if engine_path.exists():
+        print(f"[TRT] Loading engine from: {engine_path}")
+        trt_model = TRTModule()
+        trt_model.load_state_dict(
+            torch.load(str(engine_path), map_location=device, weights_only=False)
+        )
+        trt_model = trt_model.to(device).eval()
+        return trt_model
+
+    # 构建新引擎
+    print(f"[TRT] Building engine: {engine_path}")
+    dummy_input = torch.zeros(input_shape, device=device)
+
+    with torch.no_grad():
+        trt_model = torch2trt(
+            wrapped_model,
+            [dummy_input],
+            fp16_mode=fp16,
+            max_batch_size=input_shape[0],
+            opt_shapes=[(dummy_input, (1, 3, 256, 256))],  # 优化动态形状
+        )
+
+    # 保存引擎
+    torch.save(trt_model.state_dict(), str(engine_path))
+    print(f"[TRT] Engine saved to: {engine_path}")
+
+    trt_model.eval()
+    return trt_model
+```
+
+**Step 2: 包装模型**
+
+```python
+# model_wrapper.py
+
+import torch
+import torch.nn as nn
+
+class InferenceWrapper(nn.Module):
+    """推理包装器，处理模型输出"""
+    def __init__(self, model: nn.Module):
+        super().__init__()
+        self.model = model
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        out = self.model(x)
+        # 处理多输出情况（如深度监督）
+        if isinstance(out, (list, tuple)):
+            out = out[-1]
+        return out
+
+def prepare_model_for_trt(model: nn.Module, device: torch.device) -> nn.Module:
+    """准备模型用于 TensorRT 转换"""
+    model = model.to(device).eval()
+    wrapper = InferenceWrapper(model)
+    return wrapper
+```
+
+**Step 3: 集成到推理流程**
+
+```python
+# infer_trt.py
+
+import argparse
+import cv2
+import torch
+from torchvision import transforms
+
+from your_model import YourModel, load_model
+from trt_utils import build_or_load_trt_model
+from model_wrapper import prepare_model_for_trt
+
+def parse_args():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--weights", type=str, required=True)
+    parser.add_argument("--input_dir", type=str, required=True)
+    parser.add_argument("--output_dir", type=str, required=True)
+    parser.add_argument("--use_trt", action="store_true", help="使用 TensorRT 推理")
+    parser.add_argument("--fp16", action="store_true", help="使用 FP16 精度")
+    parser.add_argument("--device", type=str, default="cuda")
+    return parser.parse_args()
+
+def frame_to_tensor(frame, size=256):
+    """BGR 帧转换为模型输入张量"""
+    frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    frame_resized = cv2.resize(frame_rgb, (size, size))
+    tensor = torch.from_numpy(frame_resized).permute(2, 0, 1).float() / 255.0
+
+    # ImageNet 归一化
+    normalize = transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
+    tensor = normalize(tensor)
+    return tensor.unsqueeze(0)
+
+def infer_video(model, video_path, output_path, device, size=256, threshold=0.0):
+    """推理单个视频"""
+    cap = cv2.VideoCapture(str(video_path))
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+
+    # 创建输出视频
+    fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+    writer = cv2.VideoWriter(str(output_path), fourcc, fps, (width, height), isColor=False)
+
+    with torch.no_grad():
+        while True:
+            ok, frame = cap.read()
+            if not ok:
+                break
+
+            # 转换为张量并推理
+            inp = frame_to_tensor(frame, size).to(device)
+            pred = model(inp)
+
+            # 后处理：二值化
+            mask = (pred.squeeze().cpu().numpy() > threshold).astype('uint8') * 255
+            mask = cv2.resize(mask, (width, height))
+            writer.write(mask)
+
+    cap.release()
+    writer.release()
+
+def main():
+    args = parse_args()
+
+    device = torch.device(args.device if torch.cuda.is_available() else "cpu")
+
+    # 加载模型
+    base_model = load_model(args.weights, device)
+
+    if args.use_trt:
+        # 准备 TensorRT
+        wrapped_model = prepare_model_for_trt(base_model, device)
+        model = build_or_load_trt_model(
+            wrapped_model,
+            device,
+            input_shape=(1, 3, 256, 256),
+            model_tag="dnanet",
+            fp16=args.fp16
+        )
+    else:
+        model = base_model
+
+    # 遍历视频目录进行推理
+    # ... (省略目录遍历代码)
+
+if __name__ == "__main__":
+    main()
+```
+
+#### 7.4.2 改造原 test.py 支持 TensorRT
+
+如果你想让原始的 `test.py` 支持 TensorRT 推理，可以按以下方式改造：
+
+```python
+# test_trt.py (在 test.py 基础上改造)
+
+import argparse
+import torch
+from model.model_DNANet import DNANet, Res_CBAM_block
+from model.load_param_data import load_param
+from torch2trt import torch2trt
+
+def parse_args():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--st_model", type=str, required=True)
+    parser.add_argument("--use_trt", action="store_true")
+    parser.add_argument("--fp16", action="store_true")
+    # ... 其他参数
+    return parser.parse_args()
+
+def load_model(weight_path, device):
+    """加载模型"""
+    nb_filter, num_blocks = load_param("three", "resnet_18")
+    model = DNANet(
+        num_classes=1,
+        input_channels=3,
+        block=Res_CBAM_block,
+        num_blocks=num_blocks,
+        nb_filter=nb_filter,
+        deep_supervision="True",
+    )
+    ckpt = torch.load(weight_path, map_location="cpu", weights_only=False)
+    state_dict = ckpt["state_dict"] if "state_dict" in ckpt else ckpt
+    model.load_state_dict(state_dict)
+    return model.to(device).eval()
+
+def convert_to_trt(model, device, fp16=True):
+    """转换为 TensorRT"""
+    dummy_input = torch.zeros((1, 3, 256, 256), device=device)
+    with torch.no_grad():
+        trt_model = torch2trt(
+            model,
+            [dummy_input],
+            fp16_mode=fp16,
+            max_batch_size=1,
+        )
+    return trt_model
+
+def main():
+    args = parse_args()
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+    # 加载模型
+    model = load_model(args.st_model, device)
+
+    # 可选：转换为 TensorRT
+    if args.use_trt:
+        print("Converting to TensorRT...")
+        model = convert_to_trt(model, device, args.fp16)
+        print("TensorRT conversion done!")
+
+    # 后续推理逻辑与原 test.py 相同...
+    # ...
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### 7.5 TensorRT 推理命令
@@ -402,11 +747,11 @@ def build_or_load_trt_model(wrapped_model, device, base_size, model_tag, cache_d
 
 ### 7.8 性能对比
 
-| 推理方式 | FPS (RTX 3090) |
-|----------|---------------|
-| CPU (i9-10900K) | ~5-8 FPS |
-| PyTorch CUDA | ~80-120 FPS |
-| TensorRT FP16 | ~200-300 FPS |
+| 推理方式         | FPS (RTX 3090) |
+|------------------|-----------------|
+| CPU (i9-10900K)  | ~5-8 FPS       |
+| PyTorch CUDA     | ~80-120 FPS   |
+| TensorRT FP16    | ~200-300 FPS  |
 
 ### 7.9 TensorRT 引擎缓存
 
@@ -443,7 +788,308 @@ cp /path/to/your/video.mp4 dataset/MY-DATA/红外目标片段/
 - **分辨率**：任意（推理时会自动 resize 到 256×256）
 - **帧率**：任意（输出视频会保持原帧率）
 
-### 8.3 运行推理
+### 8.3 快速开始：使用现有脚本推理
+
+项目提供了两个现成的推理脚本，你可以直接使用：
+
+####一：PyTorch 方式 CUDA 推理
+
+```bash
+# 确保 CUDA 可用
+python -c "import torch; print(torch.cuda.is_available())"
+
+# 运行推理
+python infer_videos_binary.py \
+  --input_dir "dataset/MY-DATA/红外目标片段" \
+  --output_dir "result/MY-DATA-binary-videos" \
+  --weights weights/NUDT-SIRST_DNANet-ResNet-18.pth \
+  --device cuda \
+  --backend torch
+```
+
+#### 方式二：TensorRT 推理（推荐）
+
+```bash
+# 确保 TensorRT 已安装
+python -c "import tensorrt; print('TensorRT OK')"
+
+# 运行推理
+python infer_videos_trt_progress.py \
+  --input_dir "dataset/MY-DATA/红外目标片段" \
+  --output_dir "result/MY-DATA-binary-videos-trt" \
+  --weights weights/NUDT-SIRST_DNANet-ResNet-18.pth \
+  --trt_fp16
+```
+
+### 8.4 如何修改代码以支持你自己的视频推理
+
+如果你想自定义视频推理流程，可以修改 `infer_videos_binary.py` 或创建自己的推理脚本。
+
+#### 8.4.1 修改输入输出目录
+
+找到以下参数进行修改：
+
+```python
+# infer_videos_binary.py 中的默认参数
+parser.add_argument(
+    "--input_dir",
+    type=str,
+    default="dataset/MY-DATA/红外目标片段",  # 修改这里为你的视频目录
+    help="Input video directory.",
+)
+parser.add_argument(
+    "--output_dir",
+    type=str,
+    default="result/MY-DATA-binary-videos",  # 修改这里为你的输出目录
+    help="Output root directory.",
+)
+```
+
+或者直接在命令行指定：
+
+```bash
+python infer_videos_binary.py \
+  --input_dir "/path/to/your/videos" \
+  --output_dir "/path/to/output" \
+  --weights weights/NUDT-SIRST_DNANet-ResNet-18.pth
+```
+
+#### 8.4.2 创建自定义推理脚本
+
+如果你需要更灵活的控制，可以创建自己的推理脚本：
+
+```python
+# my_infer.py
+
+import cv2
+import torch
+from pathlib import Path
+
+from model.load_param_data import load_param
+from model.model_DNANet import DNANet, Res_CBAM_block
+from torchvision import transforms
+
+# 配置
+VIDEO_PATH = "path/to/your/video.mp4"
+OUTPUT_PATH = "output_video.mp4"
+WEIGHT_PATH = "weights/NUDT-SIRST_DNANet-ResNet-18.pth"
+DEVICE = "cuda"  # 或 "cpu"
+THRESHOLD = 0.0
+BASE_SIZE = 256
+
+def load_dnanet(weight_path, device):
+    """加载 DNANet 模型"""
+    nb_filter, num_blocks = load_param("three", "resnet_18")
+    model = DNANet(
+        num_classes=1,
+        input_channels=3,
+        block=Res_CBAM_block,
+        num_blocks=num_blocks,
+        nb_filter=nb_filter,
+        deep_supervision="True",
+    )
+    ckpt = torch.load(weight_path, map_location="cpu", weights_only=False)
+    state_dict = ckpt["state_dict"] if "state_dict" in ckpt else ckpt
+    model.load_state_dict(state_dict)
+    model = model.to(device).eval()
+    return model
+
+def preprocess_frame(frame, size=256):
+    """预处理帧"""
+    frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    frame_resized = cv2.resize(frame_rgb, (size, size))
+    tensor = torch.from_numpy(frame_resized).permute(2, 0, 1).float() / 255.0
+
+    normalize = transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
+    tensor = normalize(tensor)
+    return tensor.unsqueeze(0)
+
+def infer_video(video_path, output_path, model, device, threshold=0.0, base_size=256):
+    """推理视频"""
+    cap = cv2.VideoCapture(video_path)
+
+    # 获取视频信息
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+
+    print(f"Video: {video_path}")
+    print(f"FPS: {fps}, Resolution: {width}x{height}, Frames: {frame_count}")
+
+    # 创建输出视频
+    fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+    writer = cv2.VideoWriter(output_path, fourcc, fps, (width, height), isColor=False)
+
+    frame_idx = 0
+    with torch.no_grad():
+        while True:
+            ok, frame = cap.read()
+            if not ok:
+                break
+
+            # 预处理
+            inp = preprocess_frame(frame, base_size).to(device)
+
+            # 推理
+            pred = model(inp)
+
+            # 处理输出（深度监督取最后一个）
+            if isinstance(pred, (list, tuple)):
+                pred = pred[-1]
+
+            # 后处理：二值化
+            mask = (pred.squeeze().cpu().numpy() > threshold).astype('uint8') * 255
+            mask = cv2.resize(mask, (width, height))
+
+            writer.write(mask)
+            frame_idx += 1
+
+            if frame_idx % 100 == 0:
+                print(f"Processed {frame_idx}/{frame_count} frames")
+
+    cap.release()
+    writer.release()
+    print(f"Output saved to: {output_path}")
+
+def main():
+    # 设置设备
+    device = torch.device(DEVICE if torch.cuda.is_available() else "cpu")
+    print(f"Using device: {device}")
+
+    # 加载模型
+    model = load_dnanet(WEIGHT_PATH, device)
+
+    # 推理视频
+    infer_video(VIDEO_PATH, OUTPUT_PATH, model, device, THRESHOLD, BASE_SIZE)
+
+if __name__ == "__main__":
+    main()
+```
+
+#### 8.4.3 支持 TensorRT 的自定义脚本
+
+```python
+# my_infer_trt.py
+
+import cv2
+import torch
+from pathlib import Path
+from torch2trt import torch2trt
+
+from model.load_param_data import load_param
+from model.model_DNANet import DNANet, Res_CBAM_block
+from torchvision import transforms
+
+# 配置
+VIDEO_PATH = "path/to/your/video.mp4"
+OUTPUT_PATH = "output_video.mp4"
+WEIGHT_PATH = "weights/NUDT-SIRST_DNANet-ResNet-18.pth"
+DEVICE = "cuda"
+THRESHOLD = 0.0
+BASE_SIZE = 256
+USE_FP16 = True
+
+class DNANetWrapper(torch.nn.Module):
+    """包装 DNANet 用于 TensorRT"""
+    def __init__(self, model):
+        super().__init__()
+        self.model = model
+
+    def forward(self, x):
+        out = self.model(x)
+        if isinstance(out, (list, tuple)):
+            out = out[-1]
+        return out
+
+def load_model(weight_path, device):
+    """加载模型"""
+    nb_filter, num_blocks = load_param("three", "resnet_18")
+    model = DNANet(
+        num_classes=1,
+        input_channels=3,
+        block=Res_CBAM_block,
+        num_blocks=num_blocks,
+        nb_filter=nb_filter,
+        deep_supervision="True",
+    )
+    ckpt = torch.load(weight_path, map_location="cpu", weights_only=False)
+    state_dict = ckpt["state_dict"] if "state_dict" in ckpt else ckpt
+    model.load_state_dict(state_dict)
+    return model.to(device).eval()
+
+def convert_to_trt(model, device, input_shape=(1, 3, 256, 256), fp16=True):
+    """转换为 TensorRT"""
+    wrapper = DNANetWrapper(model).to(device).eval()
+    dummy_input = torch.zeros(input_shape, device=device)
+
+    with torch.no_grad():
+        trt_model = torch2trt(
+            wrapper,
+            [dummy_input],
+            fp16_mode=fp16,
+            max_batch_size=1,
+        )
+
+    return trt_model
+
+def preprocess_frame(frame, size=256):
+    """预处理帧"""
+    frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    frame_resized = cv2.resize(frame_rgb, (size, size))
+    tensor = torch.from_numpy(frame_resized).permute(2, 0, 1).float() / 255.0
+    normalize = transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
+    tensor = normalize(tensor)
+    return tensor.unsqueeze(0)
+
+def infer_video(video_path, output_path, model, device, threshold=0.0, base_size=256):
+    """推理视频"""
+    cap = cv2.VideoCapture(video_path)
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+
+    fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+    writer = cv2.VideoWriter(output_path, fourcc, fps, (width, height), isColor=False)
+
+    frame_idx = 0
+    with torch.no_grad():
+        while True:
+            ok, frame = cap.read()
+            if not ok:
+                break
+
+            inp = preprocess_frame(frame, base_size).to(device)
+            pred = model(inp)
+            mask = (pred.squeeze().cpu().numpy() > threshold).astype('uint8') * 255
+            mask = cv2.resize(mask, (width, height))
+            writer.write(mask)
+            frame_idx += 1
+
+    cap.release()
+    writer.release()
+    print(f"Output saved to: {output_path}")
+
+def main():
+    device = torch.device(DEVICE if torch.cuda.is_available() else "cpu")
+    print(f"Using device: {device}")
+
+    # 加载模型
+    model = load_model(WEIGHT_PATH, device)
+
+    # 转换为 TensorRT
+    print("Converting to TensorRT...")
+    model = convert_to_trt(model, device, fp16=USE_FP16)
+    print("TensorRT conversion done!")
+
+    # 推理
+    infer_video(VIDEO_PATH, OUTPUT_PATH, model, device, THRESHOLD, BASE_SIZE)
+
+if __name__ == "__main__":
+    main()
+```
+
+### 8.5 运行推理
 
 ```bash
 # 处理你自己的视频
