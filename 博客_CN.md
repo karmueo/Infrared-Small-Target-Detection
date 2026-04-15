@@ -13,6 +13,7 @@
 7. [TensorRT 推理加速](#7-tensorrt-推理加速)
 8. [处理你自己的视频](#8-处理你自己的视频)
 9. [常见问题与解决方案](#9-常见问题与解决方案)
+10. [dev 分支代码改动说明](#10-dev-分支代码改动说明)
 
 ---
 
@@ -792,7 +793,7 @@ cp /path/to/your/video.mp4 dataset/MY-DATA/红外目标片段/
 
 项目提供了两个现成的推理脚本，你可以直接使用：
 
-####一：PyTorch 方式 CUDA 推理
+#### 方式一：PyTorch 方式 CUDA 推理
 
 ```bash
 # 确保 CUDA 可用
@@ -821,7 +822,92 @@ python infer_videos_trt_progress.py \
   --trt_fp16
 ```
 
-### 8.4 如何修改代码以支持你自己的视频推理
+### 8.4 高级功能（dev 分支新增）
+
+dev 分支在官方代码基础上新增了多个实用功能：
+
+#### 8.4.1 四分屏输出模式 (quad)
+
+使用三个模型同时推理，输出四分屏视频：
+- 左上：原始红外视频
+- 右上：NUDT-SIRST 模型检测结果
+- 左下：NUAA-SIRST 模型检测结果
+- 右下：NUST-SIRST 模型检测结果
+
+```bash
+python infer_videos_trt_progress.py \
+  --input_dir "dataset/MY-DATA/红外目标片段" \
+  --output_dir "result/MY-DATA-quad-trt" \
+  --weights \
+    weights/NUDT-SIRST_DNANet-ResNet-18.pth \
+    weights/NUAA-SIRST_DNANet-ResNet-18.pth \
+    weights/NUST-SIRST_DNANet-ResNet-18.pth \
+  --output_mode quad \
+  --trt_fp16 \
+  --overwrite
+```
+
+#### 8.4.2 ROI 区域屏蔽
+
+可以屏蔽视频中不需要检测的区域（如字幕、UI 干扰等）：
+
+```bash
+# 屏蔽左上角区域 (x1,y1,x2,y2)
+python infer_videos_trt_progress.py \
+  --input_dir "dataset/MY-DATA/红外目标片段" \
+  --output_dir "result/MY-DATA-quad-trt" \
+  --weights \
+    weights/NUDT-SIRST_DNANet-ResNet-18.pth \
+    weights/NUAA-SIRST_DNANet-ResNet-18.pth \
+    weights/NUST-SIRST_DNANet-ResNet-18.pth \
+  --output_mode quad \
+  --ignore_roi "0,0,160,20" \
+  --trt_fp16 \
+  --overwrite
+```
+
+#### 8.4.3 分屏输出模式 (split)
+
+左右分屏：左原视频 + 右二值化结果
+
+```bash
+python infer_videos_trt_progress.py \
+  --input_dir "dataset/MY-DATA/红外目标片段" \
+  --output_dir "result/MY-DATA-split-trt" \
+  --weights weights/NUDT-SIRST_DNANet-ResNet-18.pth \
+  --output_mode split \
+  --trt_fp16 \
+  --overwrite
+```
+
+#### 8.4.4 多模型批量推理
+
+一次运行使用多个模型进行推理：
+
+```bash
+python infer_videos_trt_progress.py \
+  --input_dir "dataset/MY-DATA/红外目标片段" \
+  --output_dir "result/MY-DATA-multi-model" \
+  --weights \
+    weights/NUDT-SIRST_DNANet-ResNet-18.pth \
+    weights/NUAA-SIRST_DNANet-ResNet-18.pth \
+    weights/NUST-SIRST_DNANet-ResNet-18.pth \
+  --trt_fp16 \
+  --overwrite
+```
+
+输出目录结构：
+```
+result/MY-DATA-multi-model/
+├── NUDT-SIRST_DNANet-ResNet-18/
+│   └── video1_binary.mp4
+├── NUAA-SIRST_DNANet-ResNet-18/
+│   └── video1_binary.mp4
+└── NUST-SIRST_DNANet-ResNet-18/
+    └── video1_binary.mp4
+```
+
+### 8.5 如何修改代码以支持你自己的视频推理
 
 如果你想自定义视频推理流程，可以修改 `infer_videos_binary.py` 或创建自己的推理脚本。
 
@@ -1089,7 +1175,7 @@ if __name__ == "__main__":
     main()
 ```
 
-### 8.5 运行推理
+### 8.6 运行推理
 
 ```bash
 # 处理你自己的视频
@@ -1101,7 +1187,7 @@ python infer_videos_binary.py \
   --backend torch
 ```
 
-### 8.4 调整二值化阈值
+### 8.7 调整二值化阈值
 
 不同的视频可能需要不同的阈值来获得最佳效果：
 
@@ -1118,7 +1204,7 @@ for threshold in 0.0 0.1 0.2 0.3 0.5; do
 done
 ```
 
-### 8.5 选择合适的模型
+### 8.8 选择合适的模型
 
 三个预训练模型适用于不同场景：
 
@@ -1138,7 +1224,7 @@ python infer_videos_trt_progress.py \
   --trt_fp16
 ```
 
-### 8.6 输出结果
+### 8.9 输出结果
 
 推理完成后，结果保存在指定目录：
 
@@ -1147,6 +1233,46 @@ result/MY-DATA-binary-videos/
 └── NUDT-SIRST_DNANet-ResNet-18/
     ├── video1_binary.mp4   # 二值化结果 (0/255)
     └── video2_binary.mp4
+```
+
+### 8.10 结果视频示例
+
+使用 dev 分支的四分屏模式运行推理：
+
+```bash
+python infer_videos_trt_progress.py \
+  --input_dir "dataset/MY-DATA/红外目标片段" \
+  --output_dir "result/MY-DATA-quad-trt" \
+  --weights \
+    weights/NUDT-SIRST_DNANet-ResNet-18.pth \
+    weights/NUAA-SIRST_DNANet-ResNet-18.pth \
+    weights/NUST-SIRST_DNANet-ResNet-18.pth \
+  --output_mode quad \
+  --ignore_roi "0,0,160,20" \
+  --trt_fp16 \
+  --overwrite
+```
+
+运行结果示例：
+
+```
+[START] device=cuda:0, videos=1, weights=3, mode=quad
+[START] ignore_roi=(0, 0, 160, 20)
+[MODEL] (1/3) weights/NUDT-SIRST_DNANet-ResNet-18.pth
+[MODEL] (2/3) weights/NUAA-SIRST_DNANet-ResNet-18.pth
+[MODEL] (3/3) weights/NUST-SIRST_DNANet-ResNet-18.pth
+[VIDEO PROGRESS] done=0/1 (0.00%)
+[RUN ] (1/1) 红外目标片段.mp4 frames=300
+[DONE] 红外目标片段.mp4 frames=300 video_avg_fps=256.42 global_avg_fps=256.42
+[VIDEO PROGRESS] done=1/1 (100.00%)
+
+[ALL DONE] elapsed=1.2s global_avg_fps=256.42
+```
+
+输出文件：
+```
+result/MY-DATA-quad-trt/
+└── 红外目标片段_quad.mp4   # 四分屏视频 (原视频 + 3个模型检测结果)
 ```
 
 ---
@@ -1252,6 +1378,87 @@ python infer_videos_trt_progress.py --trt_fp16 ...
 ```bash
 python infer_videos_trt_progress.py --print_every 100
 ```
+
+---
+
+## 10. dev 分支代码改动说明
+
+本项目 dev 分支在官方代码基础上进行了以下扩展和改进：
+
+### 10.1 新增文件
+
+| 文件 | 说明 |
+|------|------|
+| `infer_videos_binary.py` | PyTorch/CUDA 视频推理脚本，支持多模型批量推理 |
+| `infer_videos_trt_progress.py` | TensorRT 推理脚本，支持四分屏、分屏、ROI屏蔽等高级功能 |
+| `TRT_VIDEO_INFERENCE_USAGE.md` | TensorRT 推理使用说明 |
+
+### 10.2 核心代码改动
+
+#### 模型包装器 (DNANetInferWrapper)
+
+处理深度监督输出，自动取最后一个输出：
+
+```python
+class DNANetInferWrapper(torch.nn.Module):
+    def __init__(self, model: torch.nn.Module):
+        super().__init__()
+        self.model = model
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        out = self.model(x)
+        if isinstance(out, (list, tuple)):
+            out = out[-1]  # 取深度监督的最后一个输出
+        return out
+```
+
+#### TensorRT 引擎缓存
+
+首次推理自动构建引擎并缓存，后续运行自动加载：
+
+```python
+# 缓存目录: weights/trt_engines/
+# 文件命名: {model_tag}_bs1_{base_size}_fp16{int(fp16)}.pth
+```
+
+#### ROI 区域屏蔽
+
+支持在推理时屏蔽指定区域（如字幕、UI）：
+
+```python
+def parse_roi(roi_text: str):
+    # 格式: x1,y1,x2,y2
+    # 示例: "0,0,160,20" 屏蔽左上角 160x20 区域
+    parts = [int(p.strip()) for p in roi_text.split(",")]
+    return (parts[0], parts[1], parts[2], parts[3])
+```
+
+#### 四分屏输出
+
+使用 OpenCV 拼接四个画面：
+
+```python
+# 左上: 原始视频 | 右上: 模型1检测结果
+# 左下: 模型2检测结果 | 右下: 模型3检测结果
+top = cv2.hconcat([frame, model_masks[0]])
+bottom = cv2.hconcat([model_masks[1], model_masks[2]])
+quad = cv2.vconcat([top, bottom])
+```
+
+### 10.3 命令行参数对比
+
+| 参数 | infer_videos_binary.py | infer_videos_trt_progress.py |
+|------|------------------------|----------------------------|
+| `--input_dir` | ✅ | ✅ |
+| `--output_dir` | ✅ | ✅ |
+| `--weights` | ✅ (多模型) | ✅ (多模型) |
+| `--device` | ✅ | - (固定 CUDA) |
+| `--backend` | ✅ (torch/trt) | - (固定 TRT) |
+| `--trt_fp16` | ✅ | ✅ |
+| `--output_mode` | - | ✅ (mask/split/quad) |
+| `--ignore_roi` | - | ✅ |
+| `--overwrite` | ✅ | ✅ |
+| `--limit` | ✅ | ✅ |
 
 ---
 
